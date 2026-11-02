@@ -21,6 +21,7 @@ class ApplicationCreate(BaseModel):
     job_type: str | None = Field(default=None,max_length=100)
     selected_resume_id: UUID | None = None
     cover_letter: str | None = None
+    preview_token: str | None = Field(default=None,max_length=100000)
     submitted_at: datetime | None = None
     initial_status: Literal['found'] = 'found'
 
@@ -36,6 +37,7 @@ class ApplicationUpdate(BaseModel):
     job_type: str | None = Field(default=None,max_length=100)
     selected_resume_id: UUID | None = None
     cover_letter: str | None = None
+    preview_token: str | None = Field(default=None,max_length=100000)
     submitted_at: datetime | None = None
 
     @field_validator('company','job_title','job_description')

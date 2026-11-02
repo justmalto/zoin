@@ -50,6 +50,7 @@ export default function MailSyncSettings() {
       <button disabled={!!busy} onClick={() => perform('disconnect', async () => { await api('/mail-sync/connection', { method:'DELETE' }); setMailbox(null); setMessage('Gmail disconnected; saved credential deleted.') })}>Disconnect</button></div>
       <p><SyncTime value={connection.last_synced_at} />{connection.last_error && ` · ${syncErrors[connection.last_error] || 'Last sync failed.'}`}</p>
       <p className="small">Scheduled checks track Applied jobs only. Saving a Found job checks for confirmation immediately; Sync now also rechecks Found jobs. The backend must remain running.</p>
+      {connection.retry_not_before && new Date(connection.retry_not_before) > new Date() && <p role="status">Email sync paused until {new Date(connection.retry_not_before).toLocaleString()} while capacity recovers.</p>}
       <p className="small">Next scheduled check: {connection.enabled ? new Date(connection.next_sync_at).toLocaleString() : 'Paused'}</p>
     </>}
     {!!state.data?.runs?.length && <details><summary>Recent sync log</summary><ul>{state.data.runs.map(run => <li key={run.id}>{new Date(run.started_at).toLocaleString()} · {run.trigger.replace('_',' ')} · {run.status} · {run.checked_jobs} jobs checked · {run.changed_jobs} changed{run.error_code && ` · ${syncErrors[run.error_code] || 'Sync error'}`}</li>)}</ul></details>}

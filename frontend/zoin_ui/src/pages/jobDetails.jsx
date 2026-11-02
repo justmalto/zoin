@@ -36,6 +36,17 @@ function JobForm({ job, modal, onClose }) {
   const savedAnalysis = recs.data?.find(r => r.resume_id === selectedResume)?.analysis
   const result = analysis || (!file && !editing ? savedAnalysis : null)
   const readOnly = !editing
+  const [observedJob, setObservedJob] = useState(job)
+  // Refresh read-only views on new server data; preserve an in-progress edit.
+  if (job !== observedJob) {
+    setObservedJob(job)
+    if (!editing && job) {
+      setCurrentJob(job); setAnalysis(null)
+      setDraft({company:job.company || '',job_title:job.job_title || '',job_description:job.job_description || '',
+        job_id:job.job_id || '',submitted_date:job.submitted_at?.slice(0,10) || '',selected_resume_id:job.selected_resume_id ?? null,
+        initial_status:'found',location:job.location || '',application_url:job.application_url || '',job_type:job.job_type || ''})
+    }
+  }
   useEffect(() => {
     const element = dialog.current
     if (modal && element && !element.open) { element.showModal(); if (!job) element.querySelector('input:not([type="file"])')?.focus() }
@@ -58,9 +69,10 @@ function JobForm({ job, modal, onClose }) {
       // A temporary file never enters Storage or the library implicitly.
       if (file) resumeId = ''
       const body = { company: draft.company, job_title: draft.job_title, job_description: draft.job_description, job_id: draft.job_id || null, submitted_at: draft.submitted_date ? new Date(`${draft.submitted_date}T00:00:00Z`).toISOString() : null, selected_resume_id: resumeId || null, location: draft.location || null, application_url: draft.application_url || null, job_type: draft.job_type || null }
+      if (!file && analysis?.preview_token) body.preview_token = analysis.preview_token
       if (!job) body.initial_status = draft.initial_status
       await api(job ? `/applications/${job.id}` : '/applications', { method: job ? 'PATCH' : 'POST', body })
-      onClose()
+      window.dispatchEvent(new Event('zoin:applications-changed')); onClose()
     })
   }
   async function importLink(url = draft.application_url) {
@@ -121,7 +133,7 @@ function JobForm({ job, modal, onClose }) {
         } else {
           preview = await api('/analysis/resume-match', { method: 'POST', body: {job_description:draft.job_description,resume_id:selectedResume}, timeoutMs:120000 })
         }
-        setAnalysis({...preview,temporary:true}); setMessage('Temporary match ready. The file and preview are discarded when this form closes or refreshes; save permanently to keep a resume.')
+        setAnalysis({...preview,temporary:true}); setMessage(preview.preview_token ? 'Match ready. Save this job to keep the score and recommendations with your selected resume.' : 'Temporary match ready. The file and preview are discarded when this form closes or refreshes; save permanently to keep a resume.')
       } else {
         const rows = await api(`/applications/${job.id}/recommendations?resume_id=${selectedResume}`, { method: 'POST', timeoutMs: 120000 })
         if (!rows?.[0]?.analysis || !Number.isFinite(rows[0].analysis.match_score)) throw new Error('The server did not return a saved match score. Reload saved results before retrying.')
@@ -190,11 +202,12 @@ function JobForm({ job, modal, onClose }) {
           {replaceResumeId && <p>Replacing updates this library entry for jobs using it and clears its old match results.</p>}
           <div className="resume-actions"><button type="button" onClick={savePermanent} disabled={!!busy || resumes.loading || (resumes.data?.length >= 10 && !replaceResumeId)}>{busy === 'resume' ? 'Saving resume…' : replaceResumeId ? 'Replace selected resume' : 'Save permanently'}</button><button type="button" disabled={!!busy} onClick={() => {setFile(null);setAnalysis(null);setMessage('Temporary resume discarded.')}}>Discard temporary resume</button></div></div>}
         <p>Best Resume: {file?.name || resumes.data?.find(r => r.id === selectedResume)?.file_name || '—'} · Match Score: {result ? `${result.match_score}%` : '—'}</p>
-        {editing && <p className="small">Generate a temporary preview now. Save the job with a permanent resume, then generate to keep a match.</p>}
+        {editing && <p className="small">Generate a match with a saved resume, then save the job to keep the score and recommendations. Temporary files remain preview-only.</p>}
       </section>
       <section className="wide suggestions"><div className="sectionhead"><h2>AI Resume Improvement Suggestions</h2><button type="button" onClick={match} disabled={!!busy || (!file && !selectedResume) || !!matchFailure}>{busy === 'matching' ? 'Generating…' : 'Generate Match & Recommendations'}</button></div>
+        {analysis?.preview_token && <button type="button" disabled={!!busy} onClick={() => {setAnalysis(null);setMessage('Preview discarded. Save the job without a score, or generate again.')}}>Discard generated preview</button>}
         {<GenerationStatus pending={busy === 'matching'} startedAt={matchStarted} error={matchFailure} retryAt={retryAt} onRetry={match} />}
-        {result?.temporary && <p className="small">Temporary preview — this score is not saved to the job.</p>}
+        {result?.temporary && <p className="small">{result?.preview_token ? 'Ready to save — Save Job / Update Job keeps this score and recommendations.' : 'Temporary preview — this score is not saved to the job.'}</p>}
         {recs.error && <p role="alert">{recs.error} <button type="button" onClick={recs.reload}>Retry</button></p>}<AnalysisResult analysis={result} />
       </section>
       {job && !editing && <>

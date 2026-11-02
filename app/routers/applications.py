@@ -17,6 +17,16 @@ from schemas.application import (
 router = APIRouter(prefix="/applications", tags=["applications"])
 
 
+def save_with_preview(database,owner,application_id,data,token,current=None):
+    from services.match_preview import verify
+    inputs=(current or {}) | data
+    proof=verify(token,owner,inputs.get('selected_resume_id'),inputs.get('job_description',''))
+    return database.rpc('save_application_with_recommendation',{
+        'p_application_id':application_id,'p_payload':data,'p_resume_id':proof['resume_id'],
+        'p_expected_jd':inputs['job_description'],'p_expected_hash':proof['hash'],
+        'p_analysis':proof['analysis']}).execute()
+
+
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_application(
     payload: ApplicationCreate,
@@ -24,9 +34,12 @@ def create_application(
     tasks: BackgroundTasks,
     user_id: CurrentUser = None,
 ):
-    result = user_client(request.state.access_token).rpc(
-        "create_application", {"p_payload": payload.model_dump(mode="json")}
-    ).execute()
+    database=user_client(request.state.access_token)
+    data=payload.model_dump(mode="json",exclude={'preview_token'})
+    if payload.preview_token:
+        result=save_with_preview(database,user_id,None,data,payload.preview_token)
+    else:
+        result=database.rpc("create_application", {"p_payload":data}).execute()
     row = result.data[0] if isinstance(result.data, list) else result.data
     if configured():
         tasks.add_task(sync_account, user_id, "job_saved", row["id"])
@@ -79,6 +92,7 @@ def update_application(
 ):
     changes = payload.model_dump(
         exclude_unset=True,
+        exclude={"preview_token"},
         mode="json",
     )
 
@@ -88,19 +102,24 @@ def update_application(
             detail="No application changes supplied",
         )
 
-    result = (
-        user_client(request.state.access_token)
-        .table("applications")
-        .update(changes)
-        .eq("id", str(application_id))
-        .eq("user_id", user_id)
-        .execute()
-    )
+    database=user_client(request.state.access_token)
+    if payload.preview_token:
+        current=database.table('applications').select('*').eq('id',str(application_id)).eq('user_id',user_id).execute().data
+        if not current:raise not_found('Application')
+        result=save_with_preview(database,user_id,str(application_id),changes,payload.preview_token,current[0])
+    else:
+        result = (
+            database.table("applications")
+            .update(changes)
+            .eq("id", str(application_id))
+            .eq("user_id", user_id)
+            .execute()
+        )
 
     if not result.data:
         raise not_found("Application")
 
-    row = result.data[0]
+    row = result.data[0] if isinstance(result.data,list) else result.data
     if row["status"] == "found" and configured():
         tasks.add_task(sync_account, user_id, "job_saved", row["id"])
     return row

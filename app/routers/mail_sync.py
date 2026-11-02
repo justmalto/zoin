@@ -65,6 +65,8 @@ def now(payload: SyncRequest, request: Request, tasks: BackgroundTasks, user_id:
     if not db.table('mail_sync_settings').select('user_id').eq('user_id', user_id).execute().data:
         raise HTTPException(409, 'Connect Gmail in settings first.')
     claim = worker('claim', user_id=user_id, trigger='manual', application_id=str(payload.application_id) if payload.application_id else None)
+    if claim['state'] == 'cooldown':
+        raise HTTPException(429,'Email sync is paused while AI capacity recovers.',headers={'Retry-After':str(claim['retry_after'])})
     if claim['state'] != 'claimed':
         raise HTTPException(409, 'A sync is already running. Check the sync log.')
     tasks.add_task(sync_account, user_id, 'manual', str(payload.application_id) if payload.application_id else None, claim)

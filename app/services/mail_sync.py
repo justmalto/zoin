@@ -78,6 +78,7 @@ def sync_account(user_id, trigger='manual', application_id=None, claim=None):
         return {'state': 'failed', 'error_code': 'sync_failed'}
     if not claim or claim['state'] != 'claimed':
         return claim or {'state': 'disconnected'}
+    retry_after = 0
     run_id = claim['run_id']; failures = []; partial = False; updated = []; pages = []
     try:
         password = decrypt_password(user_id, claim['email_address'], claim['ciphertext'])
@@ -96,8 +97,9 @@ def sync_account(user_id, trigger='manual', application_id=None, claim=None):
                 partial |= bool(cursor)
             except Exception as exc:
                 error = safe_error(exc); failures.append(error)
+                retry_after=max(retry_after,getattr(exc,"retry_after",None) or 900)
             updated.append(worker('record', user_id=user_id, run_id=run_id, application_id=job['id'],
-                                  matches=[log_match(job, m) for m in matches], before_uid=cursor, error_code=error,
+                                  matches=[log_match(job, m) for m in matches], before_uid=cursor, error_code=error, checkpoint_valid=page is not None,
                                   expected_company=job.get('company'), expected_title=job.get('job_title'), expected_job_id=job.get('job_id')))
             if page:
                 pages.append(page | {'application_id': job['id']})
@@ -106,12 +108,12 @@ def sync_account(user_id, trigger='manual', application_id=None, claim=None):
                 break
         status = 'partial' if (partial or (failures and len(updated) > len(failures))) else 'failed' if failures else 'success'
         worker('finish', user_id=user_id, run_id=run_id, status=status,
-               error_code=failures[0] if failures else 'more_candidates' if partial else None, trigger=trigger)
+               error_code=failures[0] if failures else 'more_candidates' if partial else None, trigger=trigger, retry_after=retry_after)
         return {'state': 'completed', 'run_id': run_id, 'status': status, 'applications': updated, 'pages': pages}
     except Exception as exc:
         # Never persist exception text (SDK errors can carry request material).
         try:
-            worker('finish', user_id=user_id, run_id=run_id, status='failed', error_code=safe_error(exc), trigger=trigger)
+            worker('finish', user_id=user_id, run_id=run_id, status='failed', error_code=safe_error(exc), trigger=trigger, retry_after=getattr(exc,'retry_after',None) or 900)
         except Exception:
             logger.warning('Mail sync finish could not be recorded; its lease will expire')
         return {'state': 'completed', 'run_id': run_id, 'status': 'failed', 'applications': [], 'pages': []}

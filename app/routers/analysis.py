@@ -31,11 +31,13 @@ def extract_job_link(payload: JobLinkRequest, user_id: CurrentUser):
 
 @router.post('/analysis/resume-match')
 def match_saved_resume(payload: ResumeMatchRequest, request: Request, user_id: CurrentUser):
-    result = (user_client(request.state.access_token).table('resumes').select('id,resume_text')
+    result = (user_client(request.state.access_token).table('resumes').select('id,resume_text,content_hash')
               .eq('id', str(payload.resume_id)).eq('user_id', user_id).execute())
     if not result.data:
         raise not_found('Resume')
-    return match_resume(payload.job_description, result.data[0]['resume_text']) | {'resume_id': str(payload.resume_id)}
+    from services.match_preview import issue
+    analysis=match_resume(payload.job_description.strip(), result.data[0]['resume_text'])
+    return analysis | {'resume_id':str(payload.resume_id),'preview_token':issue(user_id,result.data[0],payload.job_description.strip(),analysis)}
 
 
 @router.post('/analysis/resume-preview')

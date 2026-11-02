@@ -12,6 +12,16 @@ export function useResource(path, refreshKey = '') {
   }, [])
   useEffect(() => {
     if (!path) return
+    let timer
+    const changed = event => {
+      if (event.detail?.owner !== session?.user?.id) return
+      clearTimeout(timer); timer = setTimeout(reload, 100)
+    }
+    window.addEventListener('zoin:data-changed', changed)
+    return () => { clearTimeout(timer); window.removeEventListener('zoin:data-changed', changed) }
+  }, [path, session?.user?.id, reload])
+  useEffect(() => {
+    if (!path) return
     const controller = new AbortController()
     api(path, { signal: controller.signal }).then(data => {
       if (!controller.signal.aborted) setState({ key, data, loading: false, error: '' })

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { SessionContext } from '../lib/session'
 import { supabase } from '../lib/supabaseClient'
 import { api } from '../lib/api'
+import { subscribeAccountUpdates } from '../lib/accountUpdates'
 
 export default function SessionProvider({ children }) {
   const [session, setSession] = useState(null)
@@ -26,6 +27,10 @@ export default function SessionProvider({ children }) {
     return () => { alive = false; listener.subscription.unsubscribe() }
   }, [])
   const userId = session?.user?.id
+  useEffect(() => {
+    if (!userId) return
+    return subscribeAccountUpdates(userId, id => window.dispatchEvent(new CustomEvent('zoin:data-changed', {detail:{owner:id}})))
+  }, [userId])
   useEffect(() => {
     if (!userId) return
     let alive = true
