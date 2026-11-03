@@ -53,3 +53,14 @@ class SyncRetryTests(unittest.TestCase):
  def test_cooldown_does_not_read_inbox_or_create_more_work(self):
   with patch.object(mail_sync,'worker',return_value={'state':'cooldown','retry_after':600}) as worker,patch.object(mail_sync,'run_mail_workflow') as read:
    self.assertEqual(mail_sync.sync_account('owner')['state'],'cooldown');read.assert_not_called();self.assertEqual(worker.call_count,1)
+
+ def test_short_provider_retry_does_not_restart_background_flood(self):
+  calls=[]
+  def worker(action,**payload):
+   calls.append((action,payload))
+   if action=='claim':return {'state':'claimed','run_id':'run','email_address':'fake','ciphertext':'fake'}
+   if action=='jobs':return [{'id':'job','status':'found'}]
+   return {}
+  with patch.object(mail_sync,'worker',side_effect=worker),patch.object(mail_sync,'decrypt_password',return_value='fake'),patch.object(mail_sync,'run_mail_workflow',side_effect=AIError('limited',429,60)):
+   mail_sync.sync_account('owner')
+  self.assertEqual(calls[-1][1]['retry_after'],900)

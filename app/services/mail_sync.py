@@ -97,7 +97,7 @@ def sync_account(user_id, trigger='manual', application_id=None, claim=None):
                 partial |= bool(cursor)
             except Exception as exc:
                 error = safe_error(exc); failures.append(error)
-                retry_after=max(retry_after,getattr(exc,"retry_after",None) or 900)
+                retry_after=max(retry_after,900,getattr(exc,"retry_after",None) or 900)
             updated.append(worker('record', user_id=user_id, run_id=run_id, application_id=job['id'],
                                   matches=[log_match(job, m) for m in matches], before_uid=cursor, error_code=error, checkpoint_valid=page is not None,
                                   expected_company=job.get('company'), expected_title=job.get('job_title'), expected_job_id=job.get('job_id')))
@@ -113,7 +113,7 @@ def sync_account(user_id, trigger='manual', application_id=None, claim=None):
     except Exception as exc:
         # Never persist exception text (SDK errors can carry request material).
         try:
-            worker('finish', user_id=user_id, run_id=run_id, status='failed', error_code=safe_error(exc), trigger=trigger, retry_after=getattr(exc,'retry_after',None) or 900)
+            worker('finish', user_id=user_id, run_id=run_id, status='failed', error_code=safe_error(exc), trigger=trigger, retry_after=max(900,getattr(exc,'retry_after',None) or 900))
         except Exception:
             logger.warning('Mail sync finish could not be recorded; its lease will expire')
         return {'state': 'completed', 'run_id': run_id, 'status': 'failed', 'applications': [], 'pages': []}
