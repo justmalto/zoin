@@ -29,7 +29,7 @@ def shortlist(application, messages):
         text = normalized(' '.join(message.get(k, '') for k in ('sender', 'subject', 'body_text')))
         # Phrase boundaries prevent e.g. company "Meta" matching "metadata".
         contains = lambda term: bool(term) and f' {term} ' in f' {text} '
-        if contains(job_id) or (contains(company) and (contains(role) or re.search(r'\b(application|interview|assessment|offer|rejected|rejection|candidate|applied)\b', text))):
+        if contains(job_id) or (contains(company) and (contains(role) or re.search(r'\b(application|interview|assessment|offer|rejected|rejection|candidate|applied|applying)\b', text))):
             results.append(message)
     return results
 
@@ -54,10 +54,10 @@ def run_mail_workflow(application, email_address, password, *, before_uid=None, 
         from services.mail_receipts import explicit_receipts
         receipts = explicit_receipts(state['application'], state['candidates'])
         # Confirm Found first. Other lifecycle suggestions can be read on the next sync.
-        matches = receipts if receipts and state['application'].get('status') == 'found' else match_mail_for_job(state['application'], state['candidates'])
+        matches = receipts if state['application'].get('status') == 'found' else match_mail_for_job(state['application'], state['candidates'])
         by_uid={m['uid']:m for m in state['candidates']}
         matches=[m | {'message_id':by_uid[m['message_uid']].get('message_id',''), 'received_at':by_uid[m['message_uid']].get('received_at'), 'sender':by_uid[m['message_uid']].get('sender','')[:300], 'subject':by_uid[m['message_uid']].get('subject','')[:500]} for m in matches]
-        return {'matches':matches, 'steps':state['steps'] + [{'stage':'groq_classify_and_validate_evidence', 'count':len(matches)}]}
+        return {'matches':matches, 'steps':state['steps'] + [{'stage':'receipt_rules' if state['application'].get('status')=='found' else 'groq_classify_and_validate_evidence', 'count':len(matches)}]}
     def review(state):
         matches = state.get('matches', [])
         return {'matches':matches, 'steps':state['steps'] + [{'stage':'user_review', 'count':len(matches)}]}

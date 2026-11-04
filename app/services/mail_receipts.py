@@ -7,7 +7,7 @@ from services.mail_workflow import normalized
 
 def company_receipt_scope(application, match):
     """Only worker-supplied ownership/ambiguity context can enable role-less receipts."""
-    if application.get('receipt_company_candidates') != 1 or not application.get('submitted_at'):
+    if application.get('receipt_company_candidates') != 1:
         return False
     if match.get('job_id') or match.get('job_title'):
         return False  # An explicitly different role/ID cannot use the generic fallback.
@@ -17,18 +17,28 @@ def company_receipt_scope(application, match):
         return False
     host = re.sub(r'^(?:www|careers|jobs|apply)\.', '', host)
     sender = parseaddr(match.get('sender') or '')[1].rpartition('@')[2].casefold()
-    if not host or host in ('greenhouse.io', 'lever.co', 'linkedin.com', 'peoplestrong.com') or any(host.endswith('.' + shared) for shared in ('greenhouse.io', 'lever.co', 'linkedin.com', 'peoplestrong.com')):
-        return False
-    if sender != host:
-        return False
+    if host in ('greenhouse.io','lever.co','linkedin.com','peoplestrong.com') or any(host.endswith('.'+shared) for shared in ('greenhouse.io','lever.co','linkedin.com','peoplestrong.com')):
+        host=''
+    submitted=application.get('submitted_at')
+    # Legacy first-party posting proof remains valid with an explicit submission date.
+    posting_domain=bool(host and host not in ('linkedin.com','www.linkedin.com') and
+        (sender==host or sender.endswith('.'+host)))
+    brand=re.sub(r'[^a-z0-9]','',(application.get('company') or '').casefold())
+    root=brand+'.com'
+    signed=match.get('authenticated_domains') or []
+    brand_domain=bool(brand and (sender==root or sender.endswith('.'+root)) and
+        any(d==root or d.endswith('.'+root) for d in signed))
+    if not ((submitted and posting_domain) or brand_domain):return False
+    anchor=submitted or application.get('created_at')
+    if not anchor:return False
     if not isinstance(match.get('received_at'), str):
         return False
     try:
-        submitted = datetime.fromisoformat(application['submitted_at'].replace('Z', '+00:00'))
+        submitted = datetime.fromisoformat(anchor.replace('Z', '+00:00'))
         received = datetime.fromisoformat(match['received_at'].replace('Z', '+00:00'))
         if submitted.tzinfo is None or received.tzinfo is None:
             return False
-        return submitted - timedelta(minutes=15) <= received <= submitted + timedelta(days=7)
+        return submitted - timedelta(minutes=15) <= received <= submitted + timedelta(days=7 if application.get('submitted_at') else 1)
     except (KeyError, TypeError, ValueError):
         return False
 
@@ -39,7 +49,7 @@ def receipt_matches_job(application,match):
     if re.search(r'\b(?:not|never) received\b|\bapplication (?:was |is )?not\b',evidence):return False
     receipt_language=(re.search(r'\bapplication\b.{0,100}\b(received|submitted|acknowledged)\b',evidence) or
                       re.search(r'\b(received|acknowledge)\b.{0,100}\bapplication\b',evidence) or
-                      re.search(r'\bthank(?:s| you) for (?:applying|your application)\b|\bsuccessfully applied\b',evidence))
+                      re.search(r'\bthank(?:s| you) for (?:applying|your application)\b|\bsuccessfully applied\b|\bthank you for taking\b.{0,120}\bby applying\b',evidence))
     if not receipt_language:return False
     expected=normalized(application.get('job_id') or '')
     actual=normalized(match.get('job_id') or '')
@@ -61,7 +71,7 @@ def explicit_receipts(application, messages):
             return found.group() if found else None
         match = {'message_uid': message['uid'], 'message_id': message.get('message_id', ''),
             'sender': message.get('sender', ''), 'subject': message.get('subject', ''),
-            'received_at': message.get('received_at'), 'category': 'confirmation',
+            'received_at': message.get('received_at'), 'authenticated_domains':message.get('authenticated_domains',[]), 'category': 'confirmation',
             'suggested_status': 'applied', 'confidence': 1.0, 'company': quote(application.get('company')),
             'job_title': quote(application.get('job_title')), 'job_id': quote(application.get('job_id')),
             'evidence': [line.strip() for line in text.splitlines() if line.strip()],

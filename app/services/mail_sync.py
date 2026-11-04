@@ -64,7 +64,7 @@ def safe_error(exc):
 
 def log_match(job, match):
     identity = match.get('message_id') or f"uid:{match['message_uid']}"
-    return {k: match.get(k) for k in ('category', 'confidence', 'suggested_status', 'message_uid', 'message_id', 'evidence', 'sender', 'subject', 'interview_details', 'deadline_text')} | {
+    return {k: match.get(k) for k in ('category', 'confidence', 'suggested_status', 'message_uid', 'message_id', 'evidence', 'sender', 'subject', 'interview_details', 'deadline_text', 'received_at')} | {
         'message_key': hashlib.sha256(identity.encode()).hexdigest(),
         'receipt_valid': receipt_matches_job(job, match),
     }
@@ -92,8 +92,10 @@ def sync_account(user_id, trigger='manual', application_id=None, claim=None):
                     page = run_mail_workflow(job, claim['email_address'], password, before_uid=cursor, limit=5)
                     matches.extend(page['matches'])
                     cursor = page.get('next_before_uid') if page.get('has_more') else None
-                    if not cursor or any(receipt_matches_job(job, m) for m in matches):
+                    if job.get('status')=='found' and any(receipt_matches_job(job,m) for m in matches):
+                        cursor=None  # Confirmation found: older mail is not pending Found work.
                         break
+                    if not cursor:break
                 partial |= bool(cursor)
             except Exception as exc:
                 error = safe_error(exc); failures.append(error)

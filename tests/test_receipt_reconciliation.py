@@ -50,11 +50,13 @@ class ReceiptReconciliationTests(unittest.TestCase):
         self.assertFalse(receipt_matches_job(APP, match | {'job_title': 'Other role'}))
         self.assertFalse(receipt_matches_job(APP, match | {'job_id': 'OTHER'}))
 
-    def test_ambiguous_company_receipt_keeps_model_failure_and_cursor(self):
+    def test_ambiguous_found_receipt_keeps_cursor_without_ai(self):
         fetch = Mock(return_value={'messages': [MAIL], 'next_before_uid': 42, 'has_more': True})
         from services.groq_client import AIError
         with patch('services.mail_workflow.match_mail_for_job', side_effect=AIError('Quota', 429)):
-            with self.assertRaises(AIError): run_mail_workflow(APP | {'receipt_company_candidates': 2}, 'a', 'b', fetcher=fetch)
+            result=run_mail_workflow(APP | {'receipt_company_candidates': 2}, 'a', 'b', fetcher=fetch)
+        self.assertEqual(result['matches'],[])
+        self.assertEqual(result['next_before_uid'],42)
 
     def test_other_lifecycle_suggestions_keep_the_existing_model_path(self):
         fetch = Mock(return_value={'messages': [MAIL], 'next_before_uid': None, 'has_more': False})

@@ -1,6 +1,8 @@
 # app/services/imap_client.py
 
 import email
+import html
+import re
 import imaplib
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -168,10 +170,10 @@ def _extract_body(message: Message) -> str:
                     decode=True
                 ) or b""
 
-                return payload.decode(
+                return html.unescape(payload.decode(
                     part.get_content_charset() or "utf-8",
                     errors="replace",
-                ).strip()
+                )).strip()
 
         for part in message.walk():
             if part.get_content_type() == "text/html" and "attachment" not in str(part.get("Content-Disposition", "")):
@@ -185,10 +187,10 @@ def _extract_body(message: Message) -> str:
 
     payload = message.get_payload(decode=True) or b""
 
-    return payload.decode(
+    return html.unescape(payload.decode(
         message.get_content_charset() or "utf-8",
         errors="replace",
-    ).strip()
+    )).strip()
 
 
 def _parse_date(value: str | None) -> datetime:
@@ -226,6 +228,18 @@ def _html_text(value: str) -> str:
     return " ".join(parser.parts).strip()
 
 
+
+def authenticated_sender_domains(message):
+    """Use the first Gmail-added Authentication-Results header, never body claims."""
+    for value in message.get_all('Authentication-Results',[]):
+        if re.match(r'^\s*mx\.google\.com\s*;',value,re.I):
+            domains=[]
+            for match in re.finditer(r'(?:^|;)\s*dkim=pass\b([^;]*)',value,re.I):
+                field=re.search(r'\bheader\.d=([a-z0-9.-]+)|\bheader\.i=[^@;\s]*@([a-z0-9.-]+)',match[1],re.I)
+                if field:domains.append((field[1] or field[2]).strip('.').casefold())
+            return sorted(set(domains))
+    return []
+
 def fetch_job_messages(email_address, app_password, application, *, before_uid=None, after_uid=0, limit=5):
     """Recent, server-filtered candidate page; bounded PEEK preserves unread flags."""
     import re
@@ -233,7 +247,8 @@ def fetch_job_messages(email_address, app_password, application, *, before_uid=N
     if not 1 <= limit <= 5 or after_uid < 0 or (before_uid is not None and before_uid < 1):
         raise ImapError('Invalid mailbox page')
     terms = []
-    for key in ('job_id', 'company', 'job_title'):
+    keys=('job_id','company') if application.get('status')=='found' else ('job_id','company','job_title')
+    for key in keys:
         term = re.sub(r'[^\x20-\x7e]', ' ', application.get(key) or '').strip()[:160]
         if term and term not in terms:
             terms.append(term)
@@ -277,7 +292,7 @@ def fetch_job_messages(email_address, app_password, application, *, before_uid=N
             except (ValueError, TypeError, IndexError):
                 received_at = None
             messages.append({'uid':uid, 'message_id':str(parsed.get('Message-ID',''))[:500],
-                             'received_at':received_at,
+                             'received_at':received_at, 'authenticated_domains':authenticated_sender_domains(parsed),
                              'sender':_decode_header(parsed.get('From',''))[:500],
                              'subject':_decode_header(parsed.get('Subject',''))[:500],
                              'body_text':_extract_body(parsed)[:8000]})

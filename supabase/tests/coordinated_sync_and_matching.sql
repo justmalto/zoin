@@ -48,9 +48,10 @@ begin
  if (select mail_before_uid from public.applications where id=qa_job_id)<>42 then raise exception 'QA checkpoint was lost';end if;
  perform public.mail_worker(capability,'finish',payload||'{"status":"failed","retry_after":3600,"trigger":"job_saved"}');
  if not exists(select 1 from public.mail_sync_settings where user_id=uid and retry_not_before>=now()+interval '3599 seconds') then raise exception 'QA retry delay lost';end if;
- result:=public.mail_worker(capability,'claim',jsonb_build_object('user_id',uid,'trigger','manual'));
+ insert into public.applications(id,user_id,company,job_title,job_description,status) values('c1000000-0000-4000-8000-000000000004',uid,'Other','Engineer','Synthetic Applied cooldown fixture.','applied');
+ result:=public.mail_worker(capability,'claim',jsonb_build_object('user_id',uid,'trigger','manual','application_id','c1000000-0000-4000-8000-000000000004'));
  if result->>'state'<>'cooldown' then raise exception 'QA manual claim bypassed cooldown';end if;
- if jsonb_array_length(public.mail_worker(capability,'due','{}'))<>0 then raise exception 'QA scheduled claim bypassed global cooldown';end if;
+ if public.mail_worker(capability,'due','{}') @> to_jsonb(array[uid]) then raise exception 'QA scheduled claim bypassed global cooldown';end if;
  begin
   perform public.mail_worker('wrong-key','due','{}');raise exception 'QA wrong capability accepted';
  exception when insufficient_privilege then null;end;
