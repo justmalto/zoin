@@ -63,3 +63,22 @@ class ReceiptReconciliationTests(unittest.TestCase):
         with patch('services.mail_workflow.match_mail_for_job', return_value=[]) as model:
             run_mail_workflow(APP | {'status': 'applied'}, 'a', 'b', fetcher=fetch)
         model.assert_called_once()
+
+class AcknowledgementWordingTests(unittest.TestCase):
+    def test_thanks_for_taking_time_to_apply_is_a_receipt_for_the_named_role(self):
+        app = APP | {'company':'Travel Co','job_title':'Data Scientist','job_id':'linkedin-42'}
+        mail = MAIL | {'subject':'Travel Co Application Confirmation',
+                       'body_text':'Thank you for taking the time to apply for the Data Scientist at Travel Co. We are currently reviewing all applications.'}
+        fetch = Mock(return_value={'messages':[mail], 'next_before_uid':None,'has_more':False})
+        with patch('services.mail_workflow.match_mail_for_job',side_effect=AssertionError('No AI needed')):
+            result=run_mail_workflow(app,'fixture','secret',fetcher=fetch)
+        self.assertEqual(len(result['matches']),1)
+        self.assertTrue(receipt_matches_job(app,result['matches'][0]))
+
+    def test_invitation_and_unsubmitted_draft_are_not_receipts(self):
+        app = APP | {'company':'Travel Co','job_title':'Data Scientist'}
+        for body in ['Please take the time to apply for Data Scientist at Travel Co.',
+                     'Thank you for your interest in Data Scientist at Travel Co. Apply now.',
+                     'Thank you for taking the time to apply for Data Scientist at Travel Co. Your application is not submitted.']:
+            with self.subTest(body=body):
+                self.assertEqual(explicit_receipts(app,[MAIL | {'subject':'Travel Co opportunity','body_text':body}]),[])

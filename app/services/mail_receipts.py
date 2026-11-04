@@ -49,7 +49,7 @@ def receipt_matches_job(application,match):
     if re.search(r'\b(?:not|never) received\b|\bapplication (?:was |is )?not\b',evidence):return False
     receipt_language=(re.search(r'\bapplication\b.{0,100}\b(received|submitted|acknowledged)\b',evidence) or
                       re.search(r'\b(received|acknowledge)\b.{0,100}\bapplication\b',evidence) or
-                      re.search(r'\bthank(?:s| you) for (?:applying|your application)\b|\bsuccessfully applied\b|\bthank you for taking\b.{0,120}\bby applying\b',evidence))
+                      re.search(r'\bthank(?:s| you) for (?:applying|your application)\b|\bsuccessfully applied\b|\bthank you for taking\b.{0,120}\bby applying\b|\bthank you for taking (?:the )?time to apply\b',evidence))
     if not receipt_language:return False
     expected=normalized(application.get('job_id') or '')
     actual=normalized(match.get('job_id') or '')
