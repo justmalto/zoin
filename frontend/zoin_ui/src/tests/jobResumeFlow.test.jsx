@@ -4,12 +4,12 @@ import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/re
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import JobDetails from '../pages/jobDetails'
 import StatusSummary from '../components/StatusSummary'
-const mocks=vi.hoisted(()=>({api:vi.fn(),upload:vi.fn(),reload:vi.fn(),library:[],job:{},mailbox:null}))
+const mocks=vi.hoisted(()=>({api:vi.fn(),upload:vi.fn(),reload:vi.fn(),library:[],job:{},recommendations:[],mailbox:null}))
 vi.mock('../lib/api',()=>({api:mocks.api,uploadResume:mocks.upload}))
 vi.mock('../lib/session',()=>({useSession:()=>({mailbox:mocks.mailbox})}))
-vi.mock('../lib/useResource',()=>({useResource:path=>({data:!path?null:path==='/resumes'?mocks.library:path==='/applications/job'?mocks.job:[],loading:false,error:'',reload:mocks.reload})}))
+vi.mock('../lib/useResource',()=>({useResource:path=>({data:!path?null:path==='/resumes'?mocks.library:path==='/applications/job'?mocks.job:path==='/applications/job/recommendations'?mocks.recommendations:[],loading:false,error:'',reload:mocks.reload})}))
 beforeEach(()=>{
- mocks.api.mockReset();mocks.upload.mockReset();mocks.reload.mockReset();mocks.mailbox=null
+ mocks.api.mockReset();mocks.upload.mockReset();mocks.reload.mockReset();mocks.mailbox=null;mocks.recommendations=[]
  mocks.library=[{id:'resume-a',file_name:'saved.txt',is_active:true}]
  mocks.job={id:'job',company:'Example',job_title:'Analyst',job_description:'Python and analytical models required',selected_resume_id:'resume-a',status:'found',submitted_at:null}
 })
@@ -139,4 +139,34 @@ test('expired preview save keeps form values and can save without the preview',a
  fireEvent.click(screen.getByRole('button',{name:'Discard generated preview'}))
  fireEvent.submit(screen.getByRole('button',{name:'Save Job'}).closest('form'))
  await screen.findByRole('heading',{name:'Home'});expect(mocks.api.mock.calls.at(-1)[1].body.preview_token).toBeUndefined()
+})
+
+test('saved score remains visible during edits until match inputs change',()=>{
+ mocks.recommendations=[{resume_id:'resume-a',analysis:{match_score:90,summary:'Saved analysis'}}]
+ setup();expect(screen.getByText(/Match Score: 90%/)).toBeTruthy()
+ fireEvent.click(screen.getByRole('button',{name:'Edit Job'}))
+ expect(screen.getByText(/Match Score: 90%/)).toBeTruthy()
+ fireEvent.change(screen.getByLabelText('Company Name *'),{target:{value:'Updated employer'}})
+ expect(screen.getByText(/Match Score: 90%/)).toBeTruthy()
+ fireEvent.change(screen.getByLabelText('Job Description *'),{target:{value:'Different Python and cloud requirements'}})
+ expect(screen.queryByText(/Match Score: 90%/)).toBeNull()
+})
+test('matching unchanged saved inputs in Edit persists immediately',async()=>{
+ mocks.api.mockResolvedValue([{analysis:{match_score:90,summary:'Saved immediately'}}]);setup()
+ fireEvent.click(screen.getByRole('button',{name:'Edit Job'}))
+ fireEvent.click(screen.getByRole('button',{name:'Generate Match & Recommendations'}))
+ await screen.findByText(/Match score and recommendations saved in/)
+ expect(mocks.api.mock.calls[0][0]).toBe('/applications/job/recommendations?resume_id=resume-a')
+ expect(screen.queryByText(/Ready to save/)).toBeNull()
+})
+test('changed JD keeps draft matching until saved with the job',async()=>{
+ mocks.api.mockResolvedValueOnce({match_score:90,preview_token:'draft-proof'}).mockResolvedValueOnce({id:'job'});setup()
+ fireEvent.click(screen.getByRole('button',{name:'Edit Job'}))
+ fireEvent.change(screen.getByLabelText('Job Description *'),{target:{value:'Different Python and cloud requirements'}})
+ fireEvent.click(screen.getByRole('button',{name:'Generate Match & Recommendations'}))
+ await screen.findByText(/Ready to save/)
+ expect(mocks.api.mock.calls[0][0]).toBe('/analysis/resume-match')
+ fireEvent.submit(screen.getByRole('button',{name:'Update Job'}).closest('form'))
+ await screen.findByRole('heading',{name:'Home'})
+ expect(mocks.api.mock.calls.at(-1)[1].body.preview_token).toBe('draft-proof')
 })

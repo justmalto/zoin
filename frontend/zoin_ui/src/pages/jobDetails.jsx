@@ -34,7 +34,8 @@ function JobForm({ job, modal, onClose }) {
   const expanded = !modal || search.get('view') === 'full'
   const selectedResume = draft.selected_resume_id ?? ((!job ? resumes.data?.find(r => r.is_active)?.id : '') || '')
   const savedAnalysis = recs.data?.find(r => r.resume_id === selectedResume)?.analysis
-  const result = analysis || (!file && !editing ? savedAnalysis : null)
+  const matchesSavedInputs = !!job && !file && selectedResume === job.selected_resume_id && draft.job_description === job.job_description
+  const result = analysis || (matchesSavedInputs ? savedAnalysis : null)
   const readOnly = !editing
   const [observedJob, setObservedJob] = useState(job)
   // Refresh read-only views on new server data; preserve an in-progress edit.
@@ -125,7 +126,7 @@ function JobForm({ job, modal, onClose }) {
     const started = Date.now()
     setMatchStarted(started); setMatchFailure(null); setRetryAt(null); setBusy('matching'); setError(''); setMessage('')
     try {
-      if (file || editing || !job) {
+      if (!matchesSavedInputs) {
         let preview
         if (file) {
           const body = new FormData(); body.append('file', file); body.append('job_description', draft.job_description)
@@ -137,7 +138,7 @@ function JobForm({ job, modal, onClose }) {
       } else {
         const rows = await api(`/applications/${job.id}/recommendations?resume_id=${selectedResume}`, { method: 'POST', timeoutMs: 120000 })
         if (!rows?.[0]?.analysis || !Number.isFinite(rows[0].analysis.match_score)) throw new Error('The server did not return a saved match score. Reload saved results before retrying.')
-        setAnalysis(rows[0].analysis); setMessage(`Match score and recommendations saved in ${Math.max(1, Math.round((Date.now() - started) / 1000))} seconds.`); recs.reload()
+        setAnalysis(rows[0].analysis); setMessage(`Match score and recommendations saved in ${Math.max(1, Math.round((Date.now() - started) / 1000))} seconds.`); recs.reload(); window.dispatchEvent(new Event('zoin:applications-changed'))
       }
     } catch (failure) {
       setMatchFailure(generationError(failure)); setRetryAt(Date.now() + Math.max(5, failure.retryAfter || 0) * 1000)
@@ -201,8 +202,9 @@ function JobForm({ job, modal, onClose }) {
           <label>Save permanently / replace<select aria-label="Replace saved resume" value={replaceResumeId} disabled={!!busy} onChange={e => setReplaceResumeId(e.target.value)}><option value="">{resumes.data?.length >= 10 ? 'Choose a resume to replace' : 'Save as new resume'}</option>{resumes.data?.map(r => <option key={r.id} value={r.id}>{r.file_name}</option>)}</select></label>
           {replaceResumeId && <p>Replacing updates this library entry for jobs using it and clears its old match results.</p>}
           <div className="resume-actions"><button type="button" onClick={savePermanent} disabled={!!busy || resumes.loading || (resumes.data?.length >= 10 && !replaceResumeId)}>{busy === 'resume' ? 'Saving resume…' : replaceResumeId ? 'Replace selected resume' : 'Save permanently'}</button><button type="button" disabled={!!busy} onClick={() => {setFile(null);setAnalysis(null);setMessage('Temporary resume discarded.')}}>Discard temporary resume</button></div></div>}
+        {job && editing && !file && !matchesSavedInputs && <p className="small" role="status">The job description or selected resume has changed. The previous score does not apply to these inputs. Generate a new match and update the job to keep it.</p>}
         <p>Best Resume: {file?.name || resumes.data?.find(r => r.id === selectedResume)?.file_name || '—'} · Match Score: {result ? `${result.match_score}%` : '—'}</p>
-        {editing && <p className="small">Generate a match with a saved resume, then save the job to keep the score and recommendations. Temporary files remain preview-only.</p>}
+        {editing && <p className="small">Matching unchanged saved inputs saves the result automatically. For a changed job description or resume, generate and save the job to keep the new result. Temporary files remain preview-only.</p>}
       </section>
       <section className="wide suggestions"><div className="sectionhead"><h2>AI Resume Improvement Suggestions</h2><button type="button" onClick={match} disabled={!!busy || (!file && !selectedResume) || !!matchFailure}>{busy === 'matching' ? 'Generating…' : 'Generate Match & Recommendations'}</button></div>
         {analysis?.preview_token && <button type="button" disabled={!!busy} onClick={() => {setAnalysis(null);setMessage('Preview discarded. Save the job without a score, or generate again.')}}>Discard generated preview</button>}
