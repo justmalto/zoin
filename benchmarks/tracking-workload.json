@@ -1,0 +1,210 @@
+{
+  "scope": "Synthetic replay of Zoin mail sync with the database and external providers substituted",
+  "metric": "Human status edits required to reach labeled final tracker states",
+  "scenarios": {
+    "confirmation_only": {
+      "jobs": 8,
+      "manual_baseline_status_edits": 5,
+      "assisted_manual_status_edits": 0,
+      "status_edits_avoided": 5,
+      "status_edit_reduction_percent": 100.0,
+      "incorrect_automatic_updates": 0,
+      "live_model_calls": 0,
+      "replayed_classifier_calls": 0,
+      "decisions": [
+        {
+          "case": "explicit-receipt",
+          "initial_status": "found",
+          "target_status": "applied",
+          "status_after_automation": "applied",
+          "manual_baseline_edits": 1,
+          "assisted_manual_edits": 0,
+          "incorrect_automatic_updates": 0
+        },
+        {
+          "case": "thank-you-receipt",
+          "initial_status": "found",
+          "target_status": "applied",
+          "status_after_automation": "applied",
+          "manual_baseline_edits": 1,
+          "assisted_manual_edits": 0,
+          "incorrect_automatic_updates": 0
+        },
+        {
+          "case": "submission-receipt",
+          "initial_status": "found",
+          "target_status": "applied",
+          "status_after_automation": "applied",
+          "manual_baseline_edits": 1,
+          "assisted_manual_edits": 0,
+          "incorrect_automatic_updates": 0
+        },
+        {
+          "case": "duplicate-receipt",
+          "initial_status": "found",
+          "target_status": "applied",
+          "status_after_automation": "applied",
+          "manual_baseline_edits": 1,
+          "assisted_manual_edits": 0,
+          "incorrect_automatic_updates": 0
+        },
+        {
+          "case": "company-and-role-receipt",
+          "initial_status": "found",
+          "target_status": "applied",
+          "status_after_automation": "applied",
+          "manual_baseline_edits": 1,
+          "assisted_manual_edits": 0,
+          "incorrect_automatic_updates": 0
+        },
+        {
+          "case": "invite-to-apply",
+          "initial_status": "found",
+          "target_status": "found",
+          "status_after_automation": "found",
+          "manual_baseline_edits": 0,
+          "assisted_manual_edits": 0,
+          "incorrect_automatic_updates": 0
+        },
+        {
+          "case": "denied-receipt",
+          "initial_status": "found",
+          "target_status": "found",
+          "status_after_automation": "found",
+          "manual_baseline_edits": 0,
+          "assisted_manual_edits": 0,
+          "incorrect_automatic_updates": 0
+        },
+        {
+          "case": "newsletter",
+          "initial_status": "found",
+          "target_status": "found",
+          "status_after_automation": "found",
+          "manual_baseline_edits": 0,
+          "assisted_manual_edits": 0,
+          "incorrect_automatic_updates": 0
+        }
+      ]
+    },
+    "mixed_lifecycle": {
+      "jobs": 12,
+      "manual_baseline_status_edits": 9,
+      "assisted_manual_status_edits": 4,
+      "status_edits_avoided": 5,
+      "status_edit_reduction_percent": 55.6,
+      "incorrect_automatic_updates": 0,
+      "live_model_calls": 0,
+      "replayed_classifier_calls": 4,
+      "decisions": [
+        {
+          "case": "explicit-receipt",
+          "initial_status": "found",
+          "target_status": "applied",
+          "status_after_automation": "applied",
+          "manual_baseline_edits": 1,
+          "assisted_manual_edits": 0,
+          "incorrect_automatic_updates": 0
+        },
+        {
+          "case": "thank-you-receipt",
+          "initial_status": "found",
+          "target_status": "applied",
+          "status_after_automation": "applied",
+          "manual_baseline_edits": 1,
+          "assisted_manual_edits": 0,
+          "incorrect_automatic_updates": 0
+        },
+        {
+          "case": "submission-receipt",
+          "initial_status": "found",
+          "target_status": "applied",
+          "status_after_automation": "applied",
+          "manual_baseline_edits": 1,
+          "assisted_manual_edits": 0,
+          "incorrect_automatic_updates": 0
+        },
+        {
+          "case": "duplicate-receipt",
+          "initial_status": "found",
+          "target_status": "applied",
+          "status_after_automation": "applied",
+          "manual_baseline_edits": 1,
+          "assisted_manual_edits": 0,
+          "incorrect_automatic_updates": 0
+        },
+        {
+          "case": "company-and-role-receipt",
+          "initial_status": "found",
+          "target_status": "applied",
+          "status_after_automation": "applied",
+          "manual_baseline_edits": 1,
+          "assisted_manual_edits": 0,
+          "incorrect_automatic_updates": 0
+        },
+        {
+          "case": "invite-to-apply",
+          "initial_status": "found",
+          "target_status": "found",
+          "status_after_automation": "found",
+          "manual_baseline_edits": 0,
+          "assisted_manual_edits": 0,
+          "incorrect_automatic_updates": 0
+        },
+        {
+          "case": "denied-receipt",
+          "initial_status": "found",
+          "target_status": "found",
+          "status_after_automation": "found",
+          "manual_baseline_edits": 0,
+          "assisted_manual_edits": 0,
+          "incorrect_automatic_updates": 0
+        },
+        {
+          "case": "newsletter",
+          "initial_status": "found",
+          "target_status": "found",
+          "status_after_automation": "found",
+          "manual_baseline_edits": 0,
+          "assisted_manual_edits": 0,
+          "incorrect_automatic_updates": 0
+        },
+        {
+          "case": "interview",
+          "initial_status": "applied",
+          "target_status": "interview",
+          "status_after_automation": "applied",
+          "manual_baseline_edits": 1,
+          "assisted_manual_edits": 1,
+          "incorrect_automatic_updates": 0
+        },
+        {
+          "case": "assessment",
+          "initial_status": "applied",
+          "target_status": "assessment",
+          "status_after_automation": "applied",
+          "manual_baseline_edits": 1,
+          "assisted_manual_edits": 1,
+          "incorrect_automatic_updates": 0
+        },
+        {
+          "case": "rejection",
+          "initial_status": "applied",
+          "target_status": "rejected",
+          "status_after_automation": "applied",
+          "manual_baseline_edits": 1,
+          "assisted_manual_edits": 1,
+          "incorrect_automatic_updates": 0
+        },
+        {
+          "case": "offer",
+          "initial_status": "applied",
+          "target_status": "offer",
+          "status_after_automation": "applied",
+          "manual_baseline_edits": 1,
+          "assisted_manual_edits": 1,
+          "incorrect_automatic_updates": 0
+        }
+      ]
+    }
+  }
+}
