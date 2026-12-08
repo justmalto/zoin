@@ -260,6 +260,60 @@ time reduction as `(manual seconds - assisted seconds) / manual seconds`,
 then report the median across participants and accuracy in both modes.
 Record one-time Gmail setup and elapsed sync wait separately.
 
+### Application journey with PostgreSQL
+
+This benchmark follows a saved résumé through match preview, atomic save,
+receipt confirmation, and dashboard readback. It uses the actual FastAPI
+handlers, preview tokens, PostgreSQL migrations, and receipt RPC. The
+Postgres benchmark adapter sets the authenticated role and fixture user for
+each database transaction.
+
+| Stage | p50 | p95 |
+| --- | ---: | ---: |
+| Preview match from saved résumé | 6.91 ms | 9.40 ms |
+| Save application and match together | 9.81 ms | 12.31 ms |
+| Apply receipt through the on-demand mail route | 21.04 ms | 27.83 ms |
+| Read dashboard with saved score and Applied status | 16.01 ms | 29.06 ms |
+| **Complete journey** | **57.45 ms** | **73.16 ms** |
+
+Results are the medians of three single-client trials, each with 50 measured
+journeys and five warmups. All 150 measured journeys surfaced the saved
+match and updated status. Every duplicate receipt replay left the timeline
+with one Applied event, every foreign-owner read returned 404, and every save
+with a stale preview returned 409. The save reused preview output with one
+fixture résumé-model call per journey. See the
+[raw journey results](benchmarks/application-journey.json).
+
+The benchmark uses in-process ASGI transport, a real local PostgreSQL server,
+fixture auth and provider responses, and the on-demand mail path. Browser
+rendering, hosted Supabase and Gmail requests, Groq latency and output quality,
+and scheduled sync latency are outside the measurement. In the same local
+PostgreSQL environment, six of seven SQL regression suites passed.
+`audit_regressions.sql` reported `Cycle repeated completed jobs` in its
+21-job scheduled continuation check.
+
+To reproduce, install the locked development dependencies, then use a fresh
+disposable PostgreSQL database. The benchmark requires the additional
+PostgreSQL client package.
+
+```bash
+.venv/bin/python -m pip install 'psycopg[binary]==3.2.13'
+docker run --rm -d --name zoin-benchmark-postgres \
+  -p 127.0.0.1:15432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust \
+  postgres:17-alpine -c wal_level=logical
+docker exec zoin-benchmark-postgres pg_isready -U postgres
+docker exec zoin-benchmark-postgres createdb -U postgres zoin_benchmark
+docker exec -i zoin-benchmark-postgres psql -q -v ON_ERROR_STOP=1 \
+  -U postgres -d zoin_benchmark < benchmarks/postgres-bootstrap.sql
+for migration in supabase/migrations/*.sql; do
+  docker exec -i zoin-benchmark-postgres psql -q -v ON_ERROR_STOP=1 \
+    -U postgres -d zoin_benchmark < "$migration" || break
+done
+.venv/bin/python scripts/benchmark_application_journey.py \
+  --dsn 'host=127.0.0.1 port=15432 user=postgres dbname=zoin_benchmark'
+docker stop zoin-benchmark-postgres
+```
+
 ## Deployment
 
 - **Configuration:** Set `ZOIN_ENVIRONMENT=production`, exact HTTPS frontend origins in `ALLOWED_ORIGINS`, and server secrets through the hosting provider. Add the deployed frontend URL to Supabase Auth's URL configuration.
