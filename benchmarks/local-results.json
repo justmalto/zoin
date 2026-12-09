@@ -1,0 +1,270 @@
+{
+  "scope": "Local ASGI resume previews with replayed Groq responses and LangGraph receipts with synthetic inbox pages",
+  "cpu": "AMD Ryzen 5 3500U with Radeon Vega Mobile Gfx",
+  "runs": [
+    {
+      "runtime": {
+        "python": "3.12.3",
+        "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+        "fastapi": "0.162.0",
+        "langgraph": "1.2.17"
+      },
+      "warmup": 20,
+      "resume_preview": [
+        {
+          "samples": 300,
+          "concurrency": 1,
+          "samples_per_second": 400.6554675371824,
+          "latency_ms": {
+            "p50": 2.381324999987555,
+            "p95": 3.3016990000760416,
+            "p99": 3.845418000310019
+          }
+        },
+        {
+          "samples": 300,
+          "concurrency": 20,
+          "samples_per_second": 447.10089474170996,
+          "latency_ms": {
+            "p50": 42.27486399940972,
+            "p95": 61.3993520000804,
+            "p99": 82.47116799975629
+          }
+        }
+      ],
+      "unknown_evidence_rejections": 10,
+      "mail_receipts": [
+        {
+          "samples": 100,
+          "concurrency": 1,
+          "samples_per_second": 180.71099283606543,
+          "latency_ms": {
+            "p50": 4.86929799990321,
+            "p95": 5.2208810002412065,
+            "p99": 5.528743000468239
+          },
+          "messages_per_page": 5,
+          "unique_messages_per_page": 5,
+          "true_positives": 4,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "model_calls": 0
+        },
+        {
+          "samples": 100,
+          "concurrency": 1,
+          "samples_per_second": 192.28021102853486,
+          "latency_ms": {
+            "p50": 5.078124000647222,
+            "p95": 6.177432999720622,
+            "p99": 6.521962000078929
+          },
+          "messages_per_page": 10,
+          "unique_messages_per_page": 9,
+          "true_positives": 4,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "model_calls": 0
+        },
+        {
+          "samples": 100,
+          "concurrency": 1,
+          "samples_per_second": 173.08834314617826,
+          "latency_ms": {
+            "p50": 5.5858729992905864,
+            "p95": 7.3187170000892365,
+            "p99": 7.913768999969761
+          },
+          "messages_per_page": 50,
+          "unique_messages_per_page": 49,
+          "true_positives": 4,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "model_calls": 0
+        }
+      ]
+    },
+    {
+      "runtime": {
+        "python": "3.12.3",
+        "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+        "fastapi": "0.162.0",
+        "langgraph": "1.2.17"
+      },
+      "warmup": 20,
+      "resume_preview": [
+        {
+          "samples": 300,
+          "concurrency": 1,
+          "samples_per_second": 429.82532298620646,
+          "latency_ms": {
+            "p50": 2.2636409994447604,
+            "p95": 2.7921339997192263,
+            "p99": 3.2266890002574655
+          }
+        },
+        {
+          "samples": 300,
+          "concurrency": 20,
+          "samples_per_second": 433.8948510267873,
+          "latency_ms": {
+            "p50": 43.61946100016212,
+            "p95": 63.53008800033422,
+            "p99": 73.22377499986032
+          }
+        }
+      ],
+      "unknown_evidence_rejections": 10,
+      "mail_receipts": [
+        {
+          "samples": 100,
+          "concurrency": 1,
+          "samples_per_second": 163.78989185323798,
+          "latency_ms": {
+            "p50": 5.324805999407545,
+            "p95": 6.766827999854286,
+            "p99": 7.222405999527837
+          },
+          "messages_per_page": 5,
+          "unique_messages_per_page": 5,
+          "true_positives": 4,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "model_calls": 0
+        },
+        {
+          "samples": 100,
+          "concurrency": 1,
+          "samples_per_second": 195.26396088805078,
+          "latency_ms": {
+            "p50": 5.067090000011376,
+            "p95": 5.5970490002437145,
+            "p99": 5.7886249996954575
+          },
+          "messages_per_page": 10,
+          "unique_messages_per_page": 9,
+          "true_positives": 4,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "model_calls": 0
+        },
+        {
+          "samples": 100,
+          "concurrency": 1,
+          "samples_per_second": 184.38490144637902,
+          "latency_ms": {
+            "p50": 5.284227000629471,
+            "p95": 6.207256000379857,
+            "p99": 6.378648000463727
+          },
+          "messages_per_page": 50,
+          "unique_messages_per_page": 49,
+          "true_positives": 4,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "model_calls": 0
+        }
+      ]
+    },
+    {
+      "runtime": {
+        "python": "3.12.3",
+        "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+        "fastapi": "0.162.0",
+        "langgraph": "1.2.17"
+      },
+      "warmup": 20,
+      "resume_preview": [
+        {
+          "samples": 300,
+          "concurrency": 1,
+          "samples_per_second": 411.9444071793937,
+          "latency_ms": {
+            "p50": 2.3544349996882374,
+            "p95": 3.1122190002861316,
+            "p99": 3.572126999642933
+          }
+        },
+        {
+          "samples": 300,
+          "concurrency": 20,
+          "samples_per_second": 440.28294677886987,
+          "latency_ms": {
+            "p50": 43.11115499967855,
+            "p95": 63.65965000077267,
+            "p99": 76.89724800002296
+          }
+        }
+      ],
+      "unknown_evidence_rejections": 10,
+      "mail_receipts": [
+        {
+          "samples": 100,
+          "concurrency": 1,
+          "samples_per_second": 167.9251661515344,
+          "latency_ms": {
+            "p50": 5.18225900032121,
+            "p95": 6.345193999550247,
+            "p99": 6.8590900000344845
+          },
+          "messages_per_page": 5,
+          "unique_messages_per_page": 5,
+          "true_positives": 4,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "model_calls": 0
+        },
+        {
+          "samples": 100,
+          "concurrency": 1,
+          "samples_per_second": 193.219807589322,
+          "latency_ms": {
+            "p50": 5.067090000011376,
+            "p95": 6.218710000212013,
+            "p99": 6.45952499962732
+          },
+          "messages_per_page": 10,
+          "unique_messages_per_page": 9,
+          "true_positives": 4,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "model_calls": 0
+        },
+        {
+          "samples": 100,
+          "concurrency": 1,
+          "samples_per_second": 184.4022708542826,
+          "latency_ms": {
+            "p50": 5.257688000710914,
+            "p95": 6.525525999677484,
+            "p99": 7.205085999885341
+          },
+          "messages_per_page": 50,
+          "unique_messages_per_page": 49,
+          "true_positives": 4,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "model_calls": 0
+        }
+      ]
+    }
+  ]
+}

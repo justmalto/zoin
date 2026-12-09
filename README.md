@@ -193,6 +193,127 @@ The scripts in [supabase/tests](supabase/tests/) exercise ownership, quotas, mat
 
 `scripts/test_gmail_workflow.py` is an opt-in live test that sends synthetic mail and creates a test application. It is not part of the ordinary unit suite.
 
+## Backend benchmarks
+
+Install the locked Python dependencies, then run from the repository root:
+
+```bash
+.venv/bin/python scripts/benchmark_zoin.py --samples 300 --mail-samples 100 --warmup 20
+```
+
+The résumé benchmark sends TXT multipart uploads through Zoin's FastAPI ASGI
+app using fixture authentication and replayed structured Groq output. It
+checks the weighted score and source quote, then verifies that an unknown
+source ID is rejected. The mail benchmark runs the actual LangGraph
+deduplication, filtering, and receipt rules with synthetic inbox pages. It
+fails if the Found-job path calls the classifier, duplicates a receipt, or
+disagrees with the expected labels.
+
+Median results across three local runs:
+
+| Workload | Concurrency | Throughput | p95 |
+| --- | ---: | ---: | ---: |
+| Résumé preview, in-process ASGI | 1 | 412 requests/s | 3.11 ms |
+| Résumé preview, in-process ASGI | 20 | 440 requests/s | 63.53 ms |
+| LangGraph receipt scan, 5 messages | 1 | 168 pages/s | 6.35 ms |
+| LangGraph receipt scan, 50-message stress fixture | 1 | 184 pages/s | 6.53 ms |
+
+All 1,800 timed résumé previews returned the expected score and evidence.
+The separate evidence check rejected all 30 requests carrying a nonexistent
+source ID. The 10-message fixture detected four expected receipts, produced
+zero false positives and collapsed one duplicate, with zero model calls.
+The 50-message case deliberately exceeds the live IMAP page size of five.
+
+These are local application and workflow timings. Replayed model output,
+in-process HTTP, and fixture mail leave out network, authentication provider,
+database, and Groq generation time. The receipt labels only describe the
+synthetic cases. See the [raw benchmark results](benchmarks/local-results.json).
+
+### Manual tracking workload
+
+```bash
+.venv/bin/python scripts/benchmark_tracking_workload.py
+```
+
+The replay runs Zoin's mail sync orchestration and receipt rules against
+labeled synthetic mail. A local recorder stands in for the Supabase worker
+RPC, and lifecycle suggestions are left for human review. The metric counts
+manual status changes needed to reach the expected final tracker state. It
+includes corrections if automation writes the wrong status.
+
+| Scenario | Jobs | Manual status changes | Assisted manual status changes | Reduction |
+| --- | ---: | ---: | ---: | ---: |
+| Application confirmations and unrelated mail | 8 | 5 | 0 | 100% |
+| Confirmations plus interview, assessment, rejection, and offer mail | 12 | 9 | 4 | 55.6% |
+
+The fixtures produced zero incorrect automatic updates. The
+[per-job results](benchmarks/tracking-workload.json) show which edits are
+avoided. The scenarios share the same confirmation fixtures. Edit counts
+measure workload for these fixtures, while reading, review, and time savings
+require a timed user study.
+
+For a paired timing study, use two matched inbox batches and alternate which
+mode each participant uses first. Record active seconds and final status
+errors for manual tracking and for sync-assisted tracking, including time
+spent reviewing and correcting updates. Calculate each participant's
+time reduction as `(manual seconds - assisted seconds) / manual seconds`,
+then report the median across participants and accuracy in both modes.
+Record one-time Gmail setup and elapsed sync wait separately.
+
+### Application journey with PostgreSQL
+
+This benchmark follows a saved résumé through match preview, atomic save,
+receipt confirmation, and dashboard readback. It uses the actual FastAPI
+handlers, preview tokens, PostgreSQL migrations, and receipt RPC. The
+Postgres benchmark adapter sets the authenticated role and fixture user for
+each database transaction.
+
+| Stage | p50 | p95 |
+| --- | ---: | ---: |
+| Preview match from saved résumé | 6.91 ms | 9.40 ms |
+| Save application and match together | 9.81 ms | 12.31 ms |
+| Apply receipt through the on-demand mail route | 21.04 ms | 27.83 ms |
+| Read dashboard with saved score and Applied status | 16.01 ms | 29.06 ms |
+| **Complete journey** | **57.45 ms** | **73.16 ms** |
+
+Results are the medians of three single-client trials, each with 50 measured
+journeys and five warmups. All 150 measured journeys surfaced the saved
+match and updated status. Every duplicate receipt replay left the timeline
+with one Applied event, every foreign-owner read returned 404, and every save
+with a stale preview returned 409. The save reused preview output with one
+fixture résumé-model call per journey. See the
+[raw journey results](benchmarks/application-journey.json).
+
+The benchmark uses in-process ASGI transport, a real local PostgreSQL server,
+fixture auth and provider responses, and the on-demand mail path. Browser
+rendering, hosted Supabase and Gmail requests, Groq latency and output quality,
+and scheduled sync latency are outside the measurement. In the same local
+PostgreSQL environment, six of seven SQL regression suites passed.
+`audit_regressions.sql` reported `Cycle repeated completed jobs` in its
+21-job scheduled continuation check.
+
+To reproduce, install the locked development dependencies, then use a fresh
+disposable PostgreSQL database. The benchmark requires the additional
+PostgreSQL client package.
+
+```bash
+.venv/bin/python -m pip install 'psycopg[binary]==3.2.13'
+docker run --rm -d --name zoin-benchmark-postgres \
+  -p 127.0.0.1:15432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust \
+  postgres:17-alpine -c wal_level=logical
+docker exec zoin-benchmark-postgres pg_isready -U postgres
+docker exec zoin-benchmark-postgres createdb -U postgres zoin_benchmark
+docker exec -i zoin-benchmark-postgres psql -q -v ON_ERROR_STOP=1 \
+  -U postgres -d zoin_benchmark < benchmarks/postgres-bootstrap.sql
+for migration in supabase/migrations/*.sql; do
+  docker exec -i zoin-benchmark-postgres psql -q -v ON_ERROR_STOP=1 \
+    -U postgres -d zoin_benchmark < "$migration" || break
+done
+.venv/bin/python scripts/benchmark_application_journey.py \
+  --dsn 'host=127.0.0.1 port=15432 user=postgres dbname=zoin_benchmark'
+docker stop zoin-benchmark-postgres
+```
+
 ## Deployment
 
 - **Configuration:** Set `ZOIN_ENVIRONMENT=production`, exact HTTPS frontend origins in `ALLOWED_ORIGINS`, and server secrets through the hosting provider. Add the deployed frontend URL to Supabase Auth's URL configuration.

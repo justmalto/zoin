@@ -1,0 +1,198 @@
+{
+  "scope": "In-process FastAPI to real local PostgreSQL with fixture authentication, r\u00e9sum\u00e9 model output and Gmail messages",
+  "cpu": "AMD Ryzen 5 3500U with Radeon Vega Mobile Gfx",
+  "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+  "median_of_runs_latency_ms": {
+    "resume_preview": {
+      "p50": 6.907,
+      "p95": 9.398
+    },
+    "save_application_and_match": {
+      "p50": 9.814,
+      "p95": 12.311
+    },
+    "apply_receipt": {
+      "p50": 21.037,
+      "p95": 27.83
+    },
+    "dashboard_read": {
+      "p50": 16.008,
+      "p95": 29.063
+    },
+    "complete_journey": {
+      "p50": 57.452,
+      "p95": 73.164
+    },
+    "receipt_replay": {
+      "p50": 22.806,
+      "p95": 26.662
+    },
+    "foreign_owner_read": {
+      "p50": 5.188,
+      "p95": 6.467
+    },
+    "stale_preview_save": {
+      "p50": 5.871,
+      "p95": 7.459
+    },
+    "timeline_read": {
+      "p50": 7.315,
+      "p95": 10.369
+    }
+  },
+  "runs": [
+    {
+      "samples": 50,
+      "warmup": 5,
+      "concurrency": 1,
+      "postgres_version": "17.11",
+      "fixture_model_calls_per_journey": 1,
+      "correctness_checks_per_scenario": {
+        "receipt_replay": 50,
+        "foreign_owner_read": 50,
+        "stale_preview_save": 50,
+        "timeline_read": 50
+      },
+      "latency_ms": {
+        "resume_preview": {
+          "p50": 6.7690029991354095,
+          "p95": 9.92106900048384
+        },
+        "save_application_and_match": {
+          "p50": 9.469884998907219,
+          "p95": 12.555669998619123
+        },
+        "apply_receipt": {
+          "p50": 18.530354000176885,
+          "p95": 29.2374300006486
+        },
+        "dashboard_read": {
+          "p50": 15.796015999512747,
+          "p95": 23.99127499847964
+        },
+        "complete_journey": {
+          "p50": 51.87557600038417,
+          "p95": 72.47194200135709
+        },
+        "receipt_replay": {
+          "p50": 22.806256001786096,
+          "p95": 26.312003999919398
+        },
+        "foreign_owner_read": {
+          "p50": 4.941293000229052,
+          "p95": 6.394087999069598
+        },
+        "stale_preview_save": {
+          "p50": 5.870618000699324,
+          "p95": 7.809168000676436
+        },
+        "timeline_read": {
+          "p50": 7.3149630006810185,
+          "p95": 10.368829000071855
+        }
+      }
+    },
+    {
+      "samples": 50,
+      "warmup": 5,
+      "concurrency": 1,
+      "postgres_version": "17.11",
+      "fixture_model_calls_per_journey": 1,
+      "correctness_checks_per_scenario": {
+        "receipt_replay": 50,
+        "foreign_owner_read": 50,
+        "stale_preview_save": 50,
+        "timeline_read": 50
+      },
+      "latency_ms": {
+        "resume_preview": {
+          "p50": 6.907151000632439,
+          "p95": 9.398296000654227
+        },
+        "save_application_and_match": {
+          "p50": 9.814278999328963,
+          "p95": 12.19255899923155
+        },
+        "apply_receipt": {
+          "p50": 23.437841999111697,
+          "p95": 27.830310998979257
+        },
+        "dashboard_read": {
+          "p50": 16.008337999664946,
+          "p95": 29.063242000120226
+        },
+        "complete_journey": {
+          "p50": 58.37973300003796,
+          "p95": 81.45027300088259
+        },
+        "receipt_replay": {
+          "p50": 20.832713998970576,
+          "p95": 26.96859299976495
+        },
+        "foreign_owner_read": {
+          "p50": 5.187627000850625,
+          "p95": 6.467421999332146
+        },
+        "stale_preview_save": {
+          "p50": 5.618766001134645,
+          "p95": 7.459327000105986
+        },
+        "timeline_read": {
+          "p50": 6.449753000197234,
+          "p95": 11.596171998462523
+        }
+      }
+    },
+    {
+      "samples": 50,
+      "warmup": 5,
+      "concurrency": 1,
+      "postgres_version": "17.11",
+      "fixture_model_calls_per_journey": 1,
+      "correctness_checks_per_scenario": {
+        "receipt_replay": 50,
+        "foreign_owner_read": 50,
+        "stale_preview_save": 50,
+        "timeline_read": 50
+      },
+      "latency_ms": {
+        "resume_preview": {
+          "p50": 6.9875400004093535,
+          "p95": 9.28962099897035
+        },
+        "save_application_and_match": {
+          "p50": 10.330764000173076,
+          "p95": 12.311151000176324
+        },
+        "apply_receipt": {
+          "p50": 21.037350999904447,
+          "p95": 27.232736998485052
+        },
+        "dashboard_read": {
+          "p50": 16.758796000431175,
+          "p95": 29.827177999322885
+        },
+        "complete_journey": {
+          "p50": 57.452291999652516,
+          "p95": 73.16386700040312
+        },
+        "receipt_replay": {
+          "p50": 23.025489999781712,
+          "p95": 26.66156399936881
+        },
+        "foreign_owner_read": {
+          "p50": 5.368799000279978,
+          "p95": 6.476782000390813
+        },
+        "stale_preview_save": {
+          "p50": 6.461486000262084,
+          "p95": 7.345762000113609
+        },
+        "timeline_read": {
+          "p50": 8.048100000451086,
+          "p95": 10.273353998854873
+        }
+      }
+    }
+  ]
+}
